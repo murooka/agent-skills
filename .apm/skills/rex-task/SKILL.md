@@ -66,9 +66,20 @@ rex-task.sh setup <ブランチ名> [<起点>]
 
 `git wt` でブランチと worktree を作り、**いまのタブ**の名前をブランチ名に変え、worktree に `.rex-task/` を用意する。
 起点を省くと、いまの HEAD から作る。出力の `base:` は起点のコミットで、`.rex-task/base` にも保存される。レビューの差分は `<base>...HEAD`。
-出力の最後の行が `worktree: <パス>`。以降は、このパスを `rex-task.sh` に渡し、git は `git -C <worktree>` で扱う。
+出力の最後の行が `worktree: <パス>`。
 
-rex-worktree スキルの代わりにこれを使う(同じことをするので、両方は呼ばない)。オーケストレーター自身は worktree に移らなくてよい。
+rex-worktree スキルの代わりにこれを使う(同じことをするので、両方は呼ばない)。
+
+続けて、**オーケストレーター自身の cwd を worktree に変える。** スクリプトは呼び出し元の cwd を変えられないので、自分で移る。
+
+1. Bash で `cd <worktree のパス>` を実行する。Claude Code では、作業ディレクトリの中で終わる `cd` は次の呼び出しにも残る
+   (`wt.basedir` が `.claude/worktrees` なら、worktree はリポジトリの中にできるので残る)
+2. **次の Bash の呼び出しで** `pwd` と `git branch --show-current` を実行し、worktree とブランチに居ることを確かめる
+3. 元のディレクトリに戻っていたら、EnterWorktree ツールに `path: <worktree のパス>` を渡して移る。それも使えないエージェントでは、
+   以降のコマンドを `cd <パス> && …` で worktree に向けて実行する
+
+以降も `rex-task.sh` には worktree のパスを渡す(スクリプトは cwd に頼らない)。この手順の `git -C <worktree>` は、worktree に移っていれば `git` だけでよい。
+`rex-task.sh` は、スキルのディレクトリの絶対パスで呼ぶ(cwd が worktree に変わるので、相対パスでは見つからなくなる)。
 
 ## 3. 実装させる
 

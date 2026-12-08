@@ -44,10 +44,15 @@ scripts/rex-worktree.sh here <ブランチ名> [<起点>]
 
 スクリプトは worktree を作り、いまエージェントが動いているタブの名前をブランチ名に変える。出力の最後の行が `worktree: <パス>`。
 
-そのあと、**いまのエージェント自身が worktree に移る。** Claude Code では Bash の `cd` が次の呼び出しまで残らないことがあるので、
-**EnterWorktree ツールに `path: <worktree のパス>` を渡して**移る(`wt.basedir` が `.claude/worktrees` のとき使える)。
-EnterWorktree が使えないときは、以降のコマンドを `git -C <パス>` や `cd <パス> && …` で worktree に向けて実行する。
-移ったら `pwd` と `git branch --show-current` で確かめてから、ユーザーに「worktree に移った」と伝える。
+そのあと、**いまのエージェント自身の cwd を worktree に変える。** スクリプトは呼び出し元の cwd を変えられないので、エージェントが自分で移る。
+
+1. Bash で `cd <worktree のパス>` を実行する。Claude Code では、作業ディレクトリの中で終わる `cd` は次の呼び出しにも残る
+   (`wt.basedir` が `.claude/worktrees` なら、worktree はリポジトリの中にできるので残る)
+2. **次の Bash の呼び出しで** `pwd` と `git branch --show-current` を実行し、worktree とブランチに居ることを確かめる
+3. 元のディレクトリに戻っていたら(worktree が作業ディレクトリの外にあるとき)、EnterWorktree ツールに `path: <worktree のパス>` を渡して移る。
+   それも使えないエージェントでは、以降のコマンドを `cd <パス> && …` や `git -C <パス>` で worktree に向けて実行する
+
+移ったことを確かめてから、ユーザーに「worktree に移った」と伝える。以降の作業は worktree の中でする。
 
 ## 自動: ブランチを作るとき
 
@@ -77,6 +82,7 @@ scripts/rex-worktree.sh new --prompt-file <指示のファイル> <ブランチ�
 
 スクリプトは worktree を作り、いまのセッションに、ブランチ名のタブを worktree の中で作る。新しいタブは表示中のタブになる。
 そのタブのシェルで `claude "<指示のファイルの中身>"` を打ち込んで起動する。claude を終えても、そのタブにはシェルが残る。
+新しいタブは worktree の中で開くので、そこで起動したエージェントの cwd は最初から worktree になっている。いまのエージェントは移らない(手を離すため)。
 
 - いまのセッションに同じ名前のタブがすでにあれば、スクリプトは何も作らずに止まる。そのときはユーザーに、既存のタブを使うか、別の名前にするかを聞く
 - claude 以外のエージェントで動いているときは `--agent <コマンド>` で起動するコマンドを変える。`--agent ""` ならシェルだけ用意する
