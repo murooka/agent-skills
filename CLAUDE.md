@@ -36,13 +36,14 @@ frontmatter の必須フィールドは `name` と `description` の 2 つのみ
 
 `includes: auto` はローカルコンテンツを配布する明示的な同意にあたる。これを外すとレガシーな暗黙同意扱いになり `apm audit` が advisory を出すので、消さない。
 
-スキルを追加しても `apm.yml` に列挙する必要はない（`.apm/skills/` 配下が自動的に対象になる）。更新が要るのは `version` — 公開時は `version` を上げ、同じ値の `v` 付きタグ（`v0.2.0` など）を切る。消費側はこのタグで固定する。
+スキルを追加しても `apm.yml` に列挙する必要はない（`.apm/skills/` 配下が自動的に対象になる）。
+
+**消費側は main を読む。** スキルを変えても `version` は上げず、タグも切らない。main に push した時点で公開になり、消費側は `apm update` で取り込む。`v0.9.0` までのタグと `version: 0.9.0` は、タグで固定していた頃の名残。
 
 ## 消費側からの参照
 
 ```bash
-apm install murooka/agent-skills                      # 全スキル
-apm install murooka/agent-skills#v0.1.0               # タグ固定
+apm install murooka/agent-skills                      # 全スキル（main を読む）
 apm install murooka/agent-skills --skill dig          # 個別スキルのみ（--skill は繰り返し可）
 ```
 
@@ -53,11 +54,12 @@ apm install murooka/agent-skills --skill dig          # 個別スキルのみ（
 ```yaml
 dependencies:
   apm:
-    - murooka/agent-skills#v0.1.0          # 全スキル
+    - murooka/agent-skills                 # 全スキル
     - git: https://github.com/murooka/agent-skills.git
-      ref: v0.1.0
       skills: [dig, task]                  # 個別選択
 ```
+
+`#v0.1.0` や `ref:` でタグを付けると、`apm update` はその依存を更新しなくなる（`apm outdated` は新しい版を報告するのに、更新の対象から外れる）。main の変更を取り込みたいなら付けない。
 
 ## 検証
 
