@@ -1,27 +1,27 @@
 #!/bin/bash
-# rex-task のオーケストレーターが使う道具。Rex の同じタブに、実装役(claude)とレビュー役(agy)の pane を開き、
+# rtask のオーケストレーターが使う道具。Rex の同じタブに、実装役(claude)とレビュー役(agy)の pane を開き、
 # 指示を渡し、報告のファイルができるのを待つ。Rex の CLI では、タブを window、pane を block と呼ぶ。
 #
 # usage:
-#   rex-task.sh setup <branch> [<start-point>]
-#       git wt で worktree を作り、いまのタブの名前をブランチ名に変え、worktree に .rex-task/ を用意する
-#   rex-task.sh launch <worktree> impl|review <request-file>
+#   rtask.sh setup <branch> [<start-point>]
+#       git wt で worktree を作り、いまのタブの名前をブランチ名に変え、worktree に .rtask/ を用意する
+#   rtask.sh launch <worktree> impl|review <request-file>
 #       pane を開いてエージェントを起動し、指示のファイルを読むよう頼む
 #       impl はオーケストレーターの右に claude を、review は impl の下に agy を開く
-#   rex-task.sh send <worktree> impl|review <request-file>
+#   rtask.sh send <worktree> impl|review <request-file>
 #       開いている pane のエージェントに、指示のファイルを読むよう頼む
-#   rex-task.sh wait <worktree> impl|review <report-file> [--timeout SEC]
+#   rtask.sh wait <worktree> impl|review <report-file> [--timeout SEC]
 #       報告のファイルができて書き終わるまで待つ
 #       終了コード: 0 = できた、2 = pane が閉じた、124 = 時間切れ(既定 600 秒)
-#   rex-task.sh peek <worktree> impl|review [LINES]
+#   rtask.sh peek <worktree> impl|review [LINES]
 #       pane の画面の末尾を表示する
 #
-# <request-file> と <report-file> は worktree からの相対パス(例: .rex-task/impl-request-1.md)でも絶対パスでもよい。
+# <request-file> と <report-file> は worktree からの相対パス(例: .rtask/impl-request-1.md)でも絶対パスでもよい。
 set -euo pipefail
 
-die() { echo "rex-task: $*" >&2; exit 1; }
+die() { echo "rtask: $*" >&2; exit 1; }
 
-STATE=.rex-task
+STATE=.rtask
 
 # Rex 上で動いているか。REX_BLOCK が生きているブロックを指すときだけ、rex whoami が session_id を返す
 require_rex() {
@@ -82,7 +82,7 @@ case "${cmd}" in
     wt=$(printf '%s\n' "${out}" | tail -1)
     [ -d "${wt}" ] || die "worktree のパスを読み取れませんでした: ${wt}"
     mkdir -p "${wt}/${STATE}"
-    # .rex-task/ をコミットの対象から外す。info/exclude はリポジトリの中だけの設定で、コミットされない
+    # .rtask/ をコミットの対象から外す。info/exclude はリポジトリの中だけの設定で、コミットされない
     exclude="$(git -C "${wt}" rev-parse --path-format=absolute --git-common-dir)/info/exclude"
     mkdir -p "$(dirname "${exclude}")"
     grep -qxF "${STATE}/" "${exclude}" 2>/dev/null || printf '%s/\n' "${STATE}" >> "${exclude}"

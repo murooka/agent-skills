@@ -1,6 +1,6 @@
-# rex-task
+# rtask
 
-Rex の中で、実装のタスクをオーケストレーターとして回すスキル。`/rex-task <タスク>` を打った pane のエージェントは自分では実装せず、
+Rex の中で、実装のタスクをオーケストレーターとして回すスキル。`/rtask <タスク>` を打った pane のエージェントは自分では実装せず、
 同じタブに 2 つの pane を開いて役を分ける。
 
 - 右: 実装役の claude。実装し、テストを走らせ、コミットする
@@ -10,7 +10,7 @@ Rex の中で、実装のタスクをオーケストレーターとして回す�
 レビューは 2 回まで。push できる状態(コミット済み、確認が通る、採用した指摘が直っている)になったら止まり、push はしない。
 
 作業場所は、`git wt` で作る新しいブランチと worktree。いまのタブの名前はブランチ名に変わる。
-エージェント同士のやりとりは、worktree の中の `.rex-task/` に置くファイルで行う(`.git/info/exclude` で git の対象から外す)。
+エージェント同士のやりとりは、worktree の中の `.rtask/` に置くファイルで行う(`.git/info/exclude` で git の対象から外す)。
 
 ## 必要なもの
 
@@ -22,5 +22,5 @@ Rex の中で、実装のタスクをオーケストレーターとして回す�
 
 ## 同梱物
 
-- `scripts/rex-task.sh` — `setup`(worktree とタブ名)、`launch`(pane を開く)、`send`(指示を打ち込む)、`wait`(報告を待つ)、`peek`(pane の画面を見る)
+- `scripts/rtask.sh` — `setup`(worktree とタブ名)、`launch`(pane を開く)、`send`(指示を打ち込む)、`wait`(報告を待つ)、`peek`(pane の画面を見る)
 - `references/requests.md` — 実装、レビュー、修正の指示と、採否の記録の書き方

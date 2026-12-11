@@ -2,12 +2,12 @@
 # Rex 上で、ブランチ用の作業場所を用意する。git wt でブランチと worktree を作り、いま動いているタブの名前をブランチ名に変える。
 # Rex の CLI では、タブを window と呼ぶ。
 #
-# usage: rex-worktree.sh <branch> [<start-point>]
+# usage: rworktree.sh <branch> [<start-point>]
 #
 # 出力の最後の行は「worktree: <path>」。
 set -euo pipefail
 
-die() { echo "rex-worktree: $*" >&2; exit 1; }
+die() { echo "rworktree: $*" >&2; exit 1; }
 
 branch=${1:-}
 start=${2:-}

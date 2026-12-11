@@ -1,16 +1,16 @@
 ---
-name: rex-task
+name: rtask
 description: >
   Rex(ターミナルマルチプレクサ)の中で、実装のタスクをオーケストレーターとして回すスキル。起動した pane のエージェントは自分では実装せず、
   同じタブに実装役の claude の pane を開いて実装させ、終わったらレビュー役の agy の pane を開いてレビューさせ、
   指摘の採否を決めて実装役に直させる。push できる状態(コミット済み、確認済み、採用した指摘が直っている)になったら止まる。push はしない。
-  明示的に呼ばれたときだけ使う — (1) /rex-task <タスク> と打たれたとき、(2)「rex-task で」「オーケストレーターとして実装とレビューを回して」
-  「claude に実装させて agy にレビューさせて」と頼まれたとき。普段の実装やブランチ作りでは使わない(ブランチ作りは rex-worktree)。
+  明示的に呼ばれたときだけ使う — (1) /rtask <タスク> と打たれたとき、(2)「rtask で」「オーケストレーターとして実装とレビューを回して」
+  「claude に実装させて agy にレビューさせて」と頼まれたとき。普段の実装やブランチ作りでは使わない(ブランチ作りは rworktree)。
 ---
 
-# rex-task
+# rtask
 
-`/rex-task <タスク>` で呼ばれたエージェント(以下、**オーケストレーター**)は、自分ではコードを書かない。
+`/rtask <タスク>` で呼ばれたエージェント(以下、**オーケストレーター**)は、自分ではコードを書かない。
 次の 2 つの役を Rex の同じタブの別の pane で動かし、そのあいだを取り持つ。
 
 | 役 | 動かすもの | pane の位置 | やること |
@@ -25,16 +25,16 @@ Rex の CLI では、タブを **window**、pane を **block** と呼ぶ。
 
 ## やりとりの仕組み
 
-オーケストレーターと 2 つの役は、worktree の中の `.rex-task/` にあるファイルでやりとりする。
+オーケストレーターと 2 つの役は、worktree の中の `.rtask/` にあるファイルでやりとりする。
 
-- オーケストレーターは、指示を `.rex-task/<名前>.md` に書き、pane のエージェントに「そのファイルを読んで従って」と打ち込む
+- オーケストレーターは、指示を `.rtask/<名前>.md` に書き、pane のエージェントに「そのファイルを読んで従って」と打ち込む
 - 指示の最後で、報告を書くファイルの名前を指定する。オーケストレーターはそのファイルができるのを待つ。
   claude も agy も、終わっても終了しない(pane は開いたまま)。だから、終わったことは報告のファイルで知る
-- `.rex-task/` は `setup` が `.git/info/exclude` に足すので、`git status` には出ないし、コミットにも入らない
+- `.rtask/` は `setup` が `.git/info/exclude` に足すので、`git status` には出ないし、コミットにも入らない
 - 指示と報告の名前には、回ごとに番号を付けて、使い回さない(前の回の報告を、新しい報告と取り違えないため)。
   実装役の報告は通し番号で、最初の実装が `impl-1.md`、`fix-request-<k>.md` への報告が `impl-<k+1>.md`
 
-pane を開く、打ち込む、待つのは、同梱の `scripts/rex-task.sh`(この SKILL.md からの相対パス。以下 `rex-task.sh`)がやる。
+pane を開く、打ち込む、待つのは、同梱の `scripts/rtask.sh`(この SKILL.md からの相対パス。以下 `rtask.sh`)がやる。
 指示のファイルの書き方は `references/requests.md` にある。指示を書く前に読む。
 
 ## 0. 前提を確かめる
@@ -48,7 +48,7 @@ pane を開く、打ち込む、待つのは、同梱の `scripts/rex-task.sh`(�
 
 ## 1. タスクを理解する
 
-`/rex-task` の引数がタスク。issue や文書を指していれば読む。実装役に渡す指示を書けるだけ、関係するコードを読む。
+`/rtask` の引数がタスク。issue や文書を指していれば読む。実装役に渡す指示を書けるだけ、関係するコードを読む。
 ただし、オーケストレーター自身は実装しないし、実装の方針を細かく決めすぎない(決めるのは実装役)。
 
 **ユーザーにしか決められないこと**が見つかったら、pane を開く前にユーザーに聞く。実装を始めたあとで聞くと、実装役がやり直すことになる。
@@ -61,14 +61,14 @@ pane を開く、打ち込む、待つのは、同梱の `scripts/rex-task.sh`(�
 ## 2. 作業場所を用意する
 
 ```bash
-rex-task.sh setup <ブランチ名> [<起点>]
+rtask.sh setup <ブランチ名> [<起点>]
 ```
 
-`git wt` でブランチと worktree を作り、**いまのタブ**の名前をブランチ名に変え、worktree に `.rex-task/` を用意する。
-起点を省くと、いまの HEAD から作る。出力の `base:` は起点のコミットで、`.rex-task/base` にも保存される。レビューの差分は `<base>...HEAD`。
+`git wt` でブランチと worktree を作り、**いまのタブ**の名前をブランチ名に変え、worktree に `.rtask/` を用意する。
+起点を省くと、いまの HEAD から作る。出力の `base:` は起点のコミットで、`.rtask/base` にも保存される。レビューの差分は `<base>...HEAD`。
 出力の最後の行が `worktree: <パス>`。
 
-rex-worktree スキルの代わりにこれを使う(同じことをするので、両方は呼ばない)。
+rworktree スキルの代わりにこれを使う(同じことをするので、両方は呼ばない)。
 
 続けて、**オーケストレーター自身の cwd を worktree に変える。** スクリプトは呼び出し元の cwd を変えられないので、自分で移る。
 
@@ -78,16 +78,16 @@ rex-worktree スキルの代わりにこれを使う(同じことをするので
 3. 元のディレクトリに戻っていたら、EnterWorktree ツールに `path: <worktree のパス>` を渡して移る。それも使えないエージェントでは、
    以降のコマンドを `cd <パス> && …` で worktree に向けて実行する
 
-以降も `rex-task.sh` には worktree のパスを渡す(スクリプトは cwd に頼らない)。この手順の `git -C <worktree>` は、worktree に移っていれば `git` だけでよい。
-`rex-task.sh` は、スキルのディレクトリの絶対パスで呼ぶ(cwd が worktree に変わるので、相対パスでは見つからなくなる)。
+以降も `rtask.sh` には worktree のパスを渡す(スクリプトは cwd に頼らない)。この手順の `git -C <worktree>` は、worktree に移っていれば `git` だけでよい。
+`rtask.sh` は、スキルのディレクトリの絶対パスで呼ぶ(cwd が worktree に変わるので、相対パスでは見つからなくなる)。
 
 ## 3. 実装させる
 
-1. `.rex-task/impl-request-1.md` に実装の指示を書く(`references/requests.md` の「実装の指示」)
+1. `.rtask/impl-request-1.md` に実装の指示を書く(`references/requests.md` の「実装の指示」)
 2. pane を開く:
 
    ```bash
-   rex-task.sh launch <worktree> impl .rex-task/impl-request-1.md
+   rtask.sh launch <worktree> impl .rtask/impl-request-1.md
    ```
 
 3. ユーザーに、右の pane で実装役の claude が動き始めたこと、待っているあいだは右の pane で様子を見られることを伝える。
@@ -95,11 +95,11 @@ rex-worktree スキルの代わりにこれを使う(同じことをするので
 4. 報告を待つ。**Bash を `run_in_background` で実行**して、終わったら知らせを受ける。待つあいだは何もしない(`peek` で覗き続けない):
 
    ```bash
-   rex-task.sh wait <worktree> impl .rex-task/impl-1.md
+   rtask.sh wait <worktree> impl .rtask/impl-1.md
    ```
 
    - 終了コード 0: 報告ができた。次へ
-   - 124(10 分の時間切れ): `rex-task.sh peek <worktree> impl` で pane の画面を見る。実装役がユーザーに質問して止まっているなら、
+   - 124(10 分の時間切れ): `rtask.sh peek <worktree> impl` で pane の画面を見る。実装役がユーザーに質問して止まっているなら、
      ユーザーにそれを伝える(答えるのはユーザーで、場所は右の pane)。作業中なら、もう一度 wait する。
      時間切れを短めにしているのは、実装役が質問で止まったときに早く気づくため
    - 2(pane が閉じた): ユーザーに伝えて、どうするか聞く
@@ -111,21 +111,21 @@ rex-worktree スキルの代わりにこれを使う(同じことをするので
    - 報告の「気になっていること」。実装役が仕様に関わる判断をしていたら(例: どの例外を投げるか)、1 と同じ線引きで扱う。
      ユーザーにしか決められないものはユーザーに聞き、それ以外は最終の報告に書く
 
-   足りないところがあれば、`.rex-task/fix-request-<k>.md` に書いて `send` し、次の番号の報告を待つ(4 と同じ)
+   足りないところがあれば、`.rtask/fix-request-<k>.md` に書いて `send` し、次の番号の報告を待つ(4 と同じ)
 
 ## 4. レビューと修正(レビューは 2 回まで)
 
 レビューは最大 2 回。`n` はレビューの回の番号(1 か 2)。
 
-1. `.rex-task/review-request-<n>.md` にレビューの指示を書く(`references/requests.md` の「レビューの指示」)。2 回目は、1 回目の指摘の採否と、どう直したかを含める
+1. `.rtask/review-request-<n>.md` にレビューの指示を書く(`references/requests.md` の「レビューの指示」)。2 回目は、1 回目の指摘の採否と、どう直したかを含める
 2. 1 回目は pane を開き、2 回目は同じ pane に送る(agy は 1 回目の会話を覚えている):
 
    ```bash
-   rex-task.sh launch <worktree> review .rex-task/review-request-1.md   # 1 回目
-   rex-task.sh send   <worktree> review .rex-task/review-request-2.md   # 2 回目
+   rtask.sh launch <worktree> review .rtask/review-request-1.md   # 1 回目
+   rtask.sh send   <worktree> review .rtask/review-request-2.md   # 2 回目
    ```
 
-3. `rex-task.sh wait <worktree> review .rex-task/review-<n>.md` を `run_in_background` で待つ(3-4 と同じ扱い)
+3. `rtask.sh wait <worktree> review .rtask/review-<n>.md` を `run_in_background` で待つ(3-4 と同じ扱い)
 4. レビュー役がリポジトリを変えていないかを見る。`git -C <worktree> status --porcelain` と `git -C <worktree> rev-parse HEAD` を、レビューの前と比べる。
    追跡しているファイルの変更や新しいコミットがあれば、戻さずにユーザーに伝えて止まる。
    追跡していないファイルだけが増えていたら、止まらずに一覧を最終の報告に書く(消すかどうかはユーザーが決める)
@@ -136,9 +136,9 @@ rex-worktree スキルの代わりにこれを使う(同じことをするので
    - **不採用**: 事実と食い違う(コードを読むと起きない)、タスクの範囲の外、好みだけで変更の良し悪しが変わらない
    - **ユーザーに聞く**: 仕様の判断が要る(どちらの挙動が正しいかを、コードからは決められない)。聞いて決まるまで修正を送らない
 
-   採否と理由を `.rex-task/triage-<n>.md` に書く。あとで報告とレビューの 2 回目に使う
+   採否と理由を `.rtask/triage-<n>.md` に書く。あとで報告とレビューの 2 回目に使う
 6. 採用した指摘が無ければ、2 回目のレビューはせずに「5. push できる状態かを確かめて、止まる」に進む
-7. 採用した指摘があれば、`.rex-task/fix-request-<k>.md` に修正の指示を書いて `send` し、報告を待って確かめる(3-4、3-5 と同じ)
+7. 採用した指摘があれば、`.rtask/fix-request-<k>.md` に修正の指示を書いて `send` し、報告を待って確かめる(3-4、3-5 と同じ)
 8. 1 回目のあとなら、2 回目のレビューに戻る。**2 回目のあとは、3 回目のレビューをしない。** 修正の差分(`git -C <worktree> diff <修正前の HEAD>..HEAD`)を
    オーケストレーター自身が読み、採用した指摘が直っているかを確かめる。直っていなければもう一度だけ修正を頼み、それでも残れば報告に書く
 
