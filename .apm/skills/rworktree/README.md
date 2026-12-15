@@ -1,7 +1,7 @@
 # rworktree
 
 Rex の中で、ブランチ用の作業場所を用意するスキル。`/rworktree <ブランチ名> [<起点>]` で呼ぶと、
-`git wt <ブランチ名>` でブランチと worktree を作り、いまの Rex のタブ名をブランチ名にして(Rex の CLI ではタブを window と呼ぶ)、
+`git wt <ブランチ名>` でブランチと worktree を作り(起点を省くと、origin を fetch して `origin/main` から作る)、いまの Rex のタブ名をブランチ名にして(Rex の CLI ではタブを window と呼ぶ)、
 エージェント自身がそのまま worktree に移って作業を続ける。
 
 明示的に呼んだときだけ動く。エージェントがブランチを作るたびに自動で使われることはない。

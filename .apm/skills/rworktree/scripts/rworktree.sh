@@ -3,6 +3,7 @@
 # Rex の CLI では、タブを window と呼ぶ。
 #
 # usage: rworktree.sh <branch> [<start-point>]
+#   <start-point> を省くと、origin を fetch して origin の既定のブランチ(ふつうは origin/main)から作る
 #
 # 出力の最後の行は「worktree: <path>」。
 set -euo pipefail
@@ -28,11 +29,29 @@ except ValueError:
 sys.exit(0 if sid else 1)
 ' || die "Rex 上で動いていません(rex whoami が session_id を返しません)。何も作らずに止めます"
 
-# git-wt は作った worktree のパスを標準出力の最後の行に出す(git と hook の出力は標準エラー)
-if [ -n "${start}" ]; then
-  out=$(git wt --nocd "${branch}" "${start}")
+# 起点の指示が無く、ブランチもまだ無ければ、origin を fetch して origin の既定のブランチ(ふつうは origin/main)から作る。
+# 起点に origin/… を渡されたときも、古い状態から作らないように先に fetch する。
+# すでにあるブランチは、起点を渡すと git wt が止まるので、起点を足さずにそのまま使う
+if [ -z "${start}" ] && git show-ref --verify --quiet "refs/heads/${branch}"; then
+  :
 else
-  out=$(git wt --nocd "${branch}")
+  case "${start}" in
+    ""|origin/*)
+      git remote get-url origin >/dev/null 2>&1 || die "remote の origin がありません。起点を 2 つ目の引数に渡してください"
+      git fetch --quiet origin || die "git fetch origin に失敗しました。起点を 2 つ目の引数に渡せば、fetch せずに作れます"
+      ;;
+  esac
+  if [ -z "${start}" ]; then
+    start=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)
+  fi
+  git rev-parse --verify --quiet "${start}^{commit}" >/dev/null || die "起点の ${start} が見つかりません"
+fi
+# git-wt は作った worktree のパスを標準出力の最後の行に出す(git と hook の出力は標準エラー)。
+# origin/… から作ると git は新しいブランチの追跡先を origin/main にし、git push が main に向いてしまうので、追跡先を付けない
+if [ -n "${start}" ]; then
+  out=$(git -c branch.autoSetupMerge=false wt --nocd "${branch}" "${start}")
+else
+  out=$(git -c branch.autoSetupMerge=false wt --nocd "${branch}")
 fi
 wt=$(printf '%s\n' "${out}" | tail -1)
 [ -d "${wt}" ] || die "worktree のパスを読み取れませんでした: ${wt}"
