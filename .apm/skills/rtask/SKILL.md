@@ -72,11 +72,13 @@ rworktree スキルの代わりにこれを使う(同じことをするので、
 
 続けて、**オーケストレーター自身の cwd を worktree に変える。** スクリプトは呼び出し元の cwd を変えられないので、自分で移る。
 
-1. Bash で `cd <worktree のパス>` を実行する。Claude Code では、作業ディレクトリの中で終わる `cd` は次の呼び出しにも残る
-   (`wt.basedir` が `.claude/worktrees` なら、worktree はリポジトリの中にできるので残る)
-2. **次の Bash の呼び出しで** `pwd` と `git branch --show-current` を実行し、worktree とブランチに居ることを確かめる
-3. 元のディレクトリに戻っていたら、EnterWorktree ツールに `path: <worktree のパス>` を渡して移る。それも使えないエージェントでは、
-   以降のコマンドを `cd <パス> && …` で worktree に向けて実行する
+1. **Claude Code では、EnterWorktree ツールに `path: <worktree のパス>` を渡して移る。** Bash の `cd` では移ったことにならない。
+   `cd` で変わるのは Bash のシェルの cwd だけで、セッションの作業ディレクトリ(読み込む CLAUDE.md やメモリ、ファイル操作の基準)は元のリポジトリのまま残る。
+   EnterWorktree の `path` は、`git worktree list` に載っている worktree なら受け付ける(`git wt` で作ったものは載る)。
+   すでに別の worktree の中にいるときは、同じリポジトリの `.claude/worktrees/` の下にある worktree にしか移れない
+2. EnterWorktree が無いエージェント(Claude Code 以外)や、EnterWorktree が path を受け付けないときは、Bash で `cd <worktree のパス>` を実行する。
+   次の呼び出しで元のディレクトリに戻っていたら、以降のコマンドを `cd <パス> && …` で worktree に向けて実行する
+3. **次の Bash の呼び出しで** `pwd` と `git branch --show-current` を実行し、worktree とブランチに居ることを確かめる
 
 以降も `rtask.sh` には worktree のパスを渡す(スクリプトは cwd に頼らない)。この手順の `git -C <worktree>` は、worktree に移っていれば `git` だけでよい。
 `rtask.sh` は、スキルのディレクトリの絶対パスで呼ぶ(cwd が worktree に変わるので、相対パスでは見つからなくなる)。

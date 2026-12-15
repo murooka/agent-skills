@@ -41,11 +41,12 @@ scripts/rworktree.sh <ブランチ名> [<起点>]
 
 そのあと、**エージェント自身の cwd を worktree に変える。** スクリプトは呼び出し元の cwd を変えられないので、エージェントが自分で移る。
 
-1. Bash で `cd <worktree のパス>` を実行する。Claude Code では、作業ディレクトリの中で終わる `cd` は次の呼び出しにも残る
-   (`wt.basedir` が `.claude/worktrees` なら、worktree はリポジトリの中にできるので残る)
-2. **次の Bash の呼び出しで** `pwd` と `git branch --show-current` を実行し、worktree とブランチに居ることを確かめる
-3. 元のディレクトリに戻っていたら(worktree が作業ディレクトリの外にあるとき)、EnterWorktree ツールに `path: <worktree のパス>` を渡して移る。
-   それも使えないエージェントでは、以降のコマンドを `cd <パス> && …` や `git -C <パス>` で worktree に向けて実行する
+1. **Claude Code では、EnterWorktree ツールに `path: <worktree のパス>` を渡して移る。** Bash の `cd` では移ったことにならない。
+   `cd` で変わるのは Bash のシェルの cwd だけで、セッションの作業ディレクトリ(読み込む CLAUDE.md やメモリ、ファイル操作の基準)は元のリポジトリのまま残る。
+   EnterWorktree の `path` は、`git worktree list` に載っている worktree なら受け付ける(`git wt` で作ったものは載る)
+2. EnterWorktree が無いエージェント(Claude Code 以外)では、Bash で `cd <worktree のパス>` を実行する。
+   次の呼び出しで元のディレクトリに戻っていたら、以降のコマンドを `cd <パス> && …` や `git -C <パス>` で worktree に向けて実行する
+3. **次の Bash の呼び出しで** `pwd` と `git branch --show-current` を実行し、worktree とブランチに居ることを確かめる
 
 移ったことを確かめてから、ユーザーに「worktree に移った」と伝える。以降の作業は worktree の中でする。
 
@@ -53,5 +54,7 @@ scripts/rworktree.sh <ブランチ名> [<起点>]
 
 - `git wt` が "already exists" で失敗する: そのパスにディレクトリはあるが worktree として登録されていない。中身を見ずに消さない。
   `git worktree list` と中身をユーザーに見せて、どうするか聞く
+- EnterWorktree が path を受け付けない: すでに別の worktree の中にいるときは、同じリポジトリの `.claude/worktrees/` の下にある worktree にしか移れない。
+  `git config --get wt.basedir` が `.claude/worktrees` か確かめ、違えばそのことをユーザーに伝えて、手順 2 のやり方で worktree に向けて作業する
 - 既存のブランチ名を渡すと、`git wt` は新しく作らずに、そのブランチの worktree を使う(無ければ作る)。意図どおりかを確かめる
 - worktree に何がコピーされるか(`.env` や `node_modules`)は `git config --get-regexp '^wt\.'` で分かる。依存が無ければ、作業を始める前に install が要る
